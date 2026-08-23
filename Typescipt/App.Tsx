@@ -82,6 +82,154 @@ const str = echo<string>("Hello"); // TS janta hai 'str' string hai
 const number = echo<number>(100); // TS janta hai 'num' number hai
 
 //! 5. Utility Types kya hain?
+// 👔 Humara Original 3-Piece Suit (Base Interface)
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+// ✂️ Darzi: 'User' type lo, aur usme se 'id' ko nikal do (Omit kardo)
+type CreateUserInput = Omit<User, "id">;
+
+// Ab hume naya interface likhne ki zaroorat nahi pari!
+// const newUserInfo: CreateUserInput = {
+//   name: "Rahid",
+//   email: "rahid@example.com"
+//   // id: "123" // ❌ TS Error: 'id' yahan nahi aa sakta
+// };
+
+// ✂️ Darzi: 'User' type lo, aur usme se sirf 'name' aur 'email' utha lo
+type UserContactCard = Pick<User, "name" | "email">;
+
+const displayCard: UserContactCard = {
+  name: "Rahid",
+  email: "rahid@example.com",
+};
+
+// ✂️ Darzi: 'User' type lo, aur sab ke aage '?' (optional marker) laga do
+type UpdateUserBody = Partial<User>;
+
+// Iska matlab TS ne khud hi yeh bana dia peeche:
+// { id?: string, name?: string, email?: string }
+
+// Ab sab allowed hai:
+const update1: UpdateUserBody = { name: "Rahid 2.0" }; // ✅ Sirf naam badlo
+const update2: UpdateUserBody = { email: "new@email.com" }; // ✅ Sirf email badlo
+const update3: UpdateUserBody = {}; // ✅ Kuch bhi mat bhejo, sab allowed hai!
+
+// Rule: Key hamesha 'string' hogi, Value hamesha 'number' hogi
+type UserScores = Record<string, number>;
+
+const tournamentScores: UserScores = {
+  Ali: 95,
+  Zara: 88,
+  // "Omar": "Eighty" // ❌ TS Error: Type 'string' is not assignable to type 'number'
+};
+
+type Role = "admin" | "editor" | "viewer";
+interface RolePermissions {
+  canDelete: boolean;
+  canEdit: boolean;
+}
+
+// Ek object jismein sirf (admin/editor/viewer) keys ho sakti hain
+// aur unki value RolePermissions ka object hogi.
+const permissionsMap: Record<Role, RolePermissions> = {
+  admin: { canDelete: true, canEdit: true },
+  editor: { canDelete: false, canEdit: true },
+  viewer: { canDelete: false, canEdit: false },
+};
+
+interface DatabaseConfig {
+  host: string;
+  port: number;
+}
+
+// 🔒 Darzi: Is object ko lock kardo (Readonly)
+type LockedConfig = Readonly<DatabaseConfig>;
+
+const dbSettings: LockedConfig = {
+  host: "localhost",
+  port: 5432,
+};
+
+// dbSettings.port = 3000; // ❌ TS Error: Cannot assign to 'port' because it is a read-only property.
+
+// Ek function jo object return kar raha hai
+function getUserSession() {
+  return {
+    userId: "123",
+    isLoggedIn: true,
+    token: "abc_xyz",
+  };
+}
+
+// 🕵️ Darzi: Pata lagao ke yeh function aakhir mein kya wapis deta hai
+// 'typeof getUserSession' se pehle function ki type aayegi, phir ReturnType uski aakhri value nikalega.
+type SessionData = ReturnType<typeof getUserSession>;
+
+/*
+TS ne SessionData ko khud bakhud yeh bana diya:
+{
+  userId: string;
+  isLoggedIn: boolean;
+  token: string;
+}
+*/
+
+interface UserProfile {
+  id: number;
+  name?: string; // Pehle optional tha
+  age?: number; // Pehle optional tha
+}
+
+// 👨‍🏫 Teacher: Ab sab kuch dena lazmi hai! ? ka nishaan hata do.
+type CompleteProfile = Required<UserProfile>;
+
+const user1: CompleteProfile = {
+  id: 1,
+  name: "Rahid",
+  age: 25, // Agar name ya age nahi doge, toh TS error dega!
+};
+type AvailableColors = "red" | "green" | "blue" | "yellow";
+
+// 🚫 Bouncer: "red" aur "yellow" ko nikal bahar karo!
+type CoolColors = Exclude<AvailableColors, "red" | "yellow">;
+
+// Ab CoolColors sirf "green" | "blue" bacha hai.
+let myShirt: CoolColors = "blue"; // ✅
+// myShirt = "red"; // ❌ TS Error: Type '"red"' is not assignable to type 'CoolColors'.
+
+type MixedData = string | number | boolean | string[];
+
+// 🎫 VIP Pass: Is mix data mein se sirf wo nikalo jo 'string' ho ya 'boolean' ho.
+type SafeData = Extract<MixedData, string | boolean>;
+
+// Ab SafeData sirf 'string | boolean' bacha hai. (number aur string[] bahar ho gaye)
+let info: SafeData = "Hello"; // ✅
+info = true; // ✅
+// info = 42; // ❌ TS Error
+
+// 1. Database se aane wala Data
+interface UserDBRow {
+  id: string;
+  email: string;
+  passwordHash: string; // ⚠️ Frontend ko nahi dena!
+  role?: string; // Optional
+}
+
+// 2. Frontend ko bhejne wala Data
+// Hum Omit se password nikalenge, aur Required se ensure karenge ke role empty na ho.
+type SafeUserForFrontend = Required<Omit<UserDBRow, "passwordHash">>;
+
+// Resulting Type (Frontend ke liye):
+// {
+//   id: string;
+//   email: string;
+//   role: string; (Ab yeh lazmi hai, optional nahi raha)
+// }
+
+("Aap MERN stack mein sab se zyada inhi 7 Utility types (Partial, Pick, Omit, Record, Readonly, ReturnType, NonNullable) se takrayenge. Inko samajh liya toh TypeScript ke 80% complex objects aasan ho jayenge!");
 
 //! 6. Type Inference kya hai?
 // Desi Analogy (Samajhdar Padosi):
@@ -193,6 +341,49 @@ myPayment.processPayment(500); // Child ka apna method chala
 myPayment.saveToDatabase("TXN_123"); // Parent (Abstract class) ka method chala
 
 // const test = new BasePayment(); // ❌ ERROR: Cannot create an instance of an abstract class.
+abstract class MasterChai {
+  paniUbalo() {
+    console.log("pani ubal raha ha");
+  }
+
+  cupMeinDalo() {
+    console.log("☕ Garam garam chai cup mein daal di!");
+  }
+
+  abstract ingredientsDalo(): void;
+}
+
+class kadak extends MasterChai {
+  ingredientsDalo() {
+    console.log("pati dalo or baki misaly bhi dalo");
+  }
+}
+class GreenTea extends MasterChai {
+  // Isay bhi pani ubalne wala code muft mein mil gaya.
+
+  // Isne sirf apne hisaab se ingredients dalne ka tareeqa likha:
+  ingredientsDalo() {
+    console.log(
+      "🍃 Lipton ka Green Tea bag aur thora sa lemoo (lemon) daal diya.",
+    );
+  }
+}
+
+console.log("--- 1. KARAK CHAI KA ORDER ---");
+const order1 = new kadak();
+order1.paniUbalo(); // 👈 Master Class ka free code chala
+order1.ingredientsDalo(); // 👈 Karak Chai ka apna code chala
+order1.cupMeinDalo(); // 👈 Master Class ka free code chala
+
+console.log("\n--- 2. GREEN TEA KA ORDER ---");
+const order2 = new GreenTea();
+order2.paniUbalo(); // 👈 Master Class ka free code chala
+order2.ingredientsDalo(); // 👈 Green Tea ka apna code chala
+order2.cupMeinDalo(); // 👈 Master Class ka free code chala
+
+// const directOrder = new MasterChaiRecipe(); // ❌ ERROR!
+// Aap direct Master recipe nahi pee sakte, wo sirf kaghaz par likha asool hai!
+
 //! 10. Tuples kya hain?
 // Desi Analogy (VIP Fixed Seats):
 // Normal Array ek aam bus jaisi hai, jismein koi bhi kahin bhi beth jaye (agar type string[] hai toh sirf strings aayenge par length aur order koi fix nahi). Tuple ek Cinema ki Premium Row hai: Row mein sirf 2 seats hain, Seat 1 par lazmi number aayega, aur Seat 2 par lazmi string.
@@ -209,3 +400,110 @@ let coordinates: [number, number] = [33.5651, 73.0169];
 // Interview Answer:
 
 ("Tuple TypeScript mein ek special type ki array hai jismein array ki exact length aur har specific index ki data type pehle se defined aur fixed hoti hai. React hooks, khaas tor par useState, Tuples ka ek bohot aam use case hain kyunki wo fixed length (2 items) array return karte hain.");
+
+//! 11. Mapped Types kya hain?
+type Features = { darkMode: boolean; notifications: boolean };
+
+// Mapped Type: Features ki har key ko lo, aur uski value ko string bana do
+type FeaturesAsString = {
+  [Key in keyof Features]: string;
+};
+
+// Result: { darkMode: string; notifications: string }
+
+//! 12. Type Assertion kya hai? (as keyword)
+
+// Desi Analogy (Police aur CNIC):
+// Police walay ne aapko roka aur pucha "Tum kaun ho?". Unko aap par shaq ho raha hai, lekin aap poore confidence se apna ID card dikha kar kehte hain, "Main guarantee deta hoon main student hoon."
+// TypeScript kabhi kabhi confuse ho jati hai ke data kya hai (khaas tor par API se aate waqt). Type Assertion (as) se developer TypeScript ko kehta hai: "Chup karo, mujhe tum se zyada pata hai ke yeh data kya hai."
+
+// Code Example:
+
+// TypeScript
+// TS ko lagta hai document.getElementById hamesha 'HTMLElement' ya 'null' deta hai
+// Lekin humein pakka pata hai ke yeh ek <input> tag hai
+let myInput = document.getElementById("username") as HTMLInputElement;
+
+// Ab hum bina error ke iski 'value' property use kar sakte hain
+myInput.value = "Rahid";
+
+//! 13. Interface Merging vs Type mein farq?
+
+// ✅ INTERFACE MERGING (Automatic)
+interface User {
+  name: string;
+}
+interface User {
+  age: number;
+}
+// TS dono ko mila dega. Ab User banate waqt name aur age dono lazmi hain.
+// const u1: User = { name: "Rahid", age: 25 };
+
+// ❌ TYPE (Merging Not Allowed)
+type Animal = { type: string };
+// type Animal = { weight: number; } // Error: Duplicate identifier 'Animal'
+
+//! 14. strictNullCheck kaise kaam karta hai?
+// Desi Analogy (Strict Checking on Airport):
+// Normally code mein variables bolte hain "Main string hoon, par agar tum mujhe null (kuch nahi) bhi de do, main chala lunga."
+// Agar aap tsconfig.json mein "strictNullChecks": true kar dein, toh yeh airport ki strict checking ban jati hai. Agar variable bola "Main string hoon", toh us mein ghalti se bhi null ya undefined nahi aa sakta.
+
+// Code Example:
+
+// TypeScript
+// strictNullChecks: false (Sust checking)
+let myName: string = "Rahid";
+// myName = null; // ✅ TS chup rahega. Runtime pe app crash ho sakti hai.
+
+// strictNullChecks: true (Strict checking - Best Practice!)
+let yourName: string = "Ali";
+// yourName = null; // ❌ TS Error: Type 'null' is not assignable to type 'string'.
+
+//! 15. Ambient Declarations kya hain? (declare keyword)
+// Desi Analogy (Dusri duniya ka visa):
+// Farz karein aap ek JS library (jaise jQuery ya koi purani non-TypeScript library) use kar rahe hain. TypeScript chillaati hai "Yeh $ symbol kahan se aaya? Main isay nahi janti!"
+// Ambient Declaration (declare) se aap TS ko tasalli dete hain, "Bhai ghabrao mat, yeh library bahar (dusri duniya/HTML) se aayegi, tum bas abhi error na do."
+
+// Code Example:
+
+// TypeScript
+// global.d.ts file mein
+// Hum TS ko bata rahe hain ke 'stripe' naam ka ek variable run-time par maujood hoga
+// declare var Stripe1: any;
+
+// Ab aap apni TS file mein aram se use kar sakte hain bina error ke
+// Stripe.checkout();
+//! 16. keyof aur typeof mein farq?
+
+// Featuretypeof (Data ka ID Card)keyof (Object ki Chabiyaan)
+// Kaam	JavaScript variable ki type batata hai.	TypeScript Object/Interface ki saari keys nikal kar Union banata hai.
+// Input kya leta hai?	Ek variable ya value (Values par kaam karta hai).	Ek Type ya Interface (Types par kaam karta hai).
+// 1. typeof
+const myCity = "Rawalpindi";
+type CityType = typeof myCity; // Result: "string"
+
+// 2. keyof
+interface Person {
+  name: string;
+  age: number;
+}
+type PersonKeys = keyof Person; // Result: "name" | "age"
+//! 17. Index Signature kya hai?/
+interface ErrorMessages {
+  // Yeh Index Signature hai: Key ka naam kuch bhi string ho, value string hi hogi
+  [key: string]: string;
+}
+
+const errors: ErrorMessages = {
+  emailErr: "Email galat hai",
+  passErr: "Password chota hai",
+  // status: 404 // ❌ TS Error: Value string honi chahiye
+};
+//! 18. namespace aur module mein farq?
+
+// Note: Modern React/Node.js mein namespace ab bohot kam use hota hai, sab module (ES6 import/export) hi use karte hain.
+
+// import { User } from "./user";
+// namespace Utils {
+//   export const name = "Ali";
+// }
